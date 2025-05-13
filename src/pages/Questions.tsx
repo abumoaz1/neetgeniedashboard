@@ -2,13 +2,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Sparkles } from "lucide-react";
 import { 
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
 } from "@/components/ui/table";
 import QuestionFormDialog from "@/components/questions/QuestionFormDialog";
 import DeleteConfirmationDialog from "@/components/shared/DeleteConfirmationDialog";
+import AIQuestionGeneratorDialog from "@/components/questions/AIQuestionGeneratorDialog";
+import { useToast } from "@/hooks/use-toast";
 
 // Mock data - would be replaced with real API data
 const initialQuestions = [
@@ -55,7 +57,9 @@ export default function Questions() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const { toast } = useToast();
 
   const handleCreate = (newQuestion: any) => {
     const questionWithId = { ...newQuestion, id: Date.now().toString() };
@@ -75,6 +79,16 @@ export default function Questions() {
     setQuestions(questions.filter(question => question.id !== currentQuestion.id));
     setIsDeleteOpen(false);
     setCurrentQuestion(null);
+  };
+
+  const handleQuestionsGenerated = (newQuestions: any[]) => {
+    if (newQuestions && newQuestions.length > 0) {
+      setQuestions([...questions, ...newQuestions]);
+      toast({
+        title: "Questions Added",
+        description: `${newQuestions.length} questions were added to your question bank.`,
+      });
+    }
   };
 
   const openEditDialog = (question: any) => {
@@ -98,9 +112,15 @@ export default function Questions() {
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Question Management</h1>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="mr-2" size={16} /> Create Question
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setIsAIGeneratorOpen(true)} variant="outline">
+            <Sparkles className="mr-2" size={16} />
+            AI Generate Questions
+          </Button>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="mr-2" size={16} /> Create Question
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -165,6 +185,12 @@ export default function Questions() {
         onConfirm={handleDelete}
         title="Delete Question"
         description="Are you sure you want to delete this question? This action cannot be undone."
+      />
+
+      <AIQuestionGeneratorDialog
+        isOpen={isAIGeneratorOpen}
+        onClose={() => setIsAIGeneratorOpen(false)}
+        onQuestionsGenerated={handleQuestionsGenerated}
       />
     </div>
   );

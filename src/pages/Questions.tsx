@@ -12,9 +12,42 @@ import DeleteConfirmationDialog from "@/components/shared/DeleteConfirmationDial
 
 // Mock data - would be replaced with real API data
 const initialQuestions = [
-  { id: "1", text: "What is 2+2?", type: "Multiple Choice", difficulty: "Easy", subject: "Mathematics" },
-  { id: "2", text: "Define photosynthesis.", type: "Open Ended", difficulty: "Medium", subject: "Science" },
-  { id: "3", text: "Who wrote 'Romeo and Juliet'?", type: "Multiple Choice", difficulty: "Easy", subject: "Literature" },
+  { 
+    id: "1", 
+    text: "What is 2+2?", 
+    difficulty: "Easy", 
+    subject: "Mathematics",
+    options: [
+      { id: "1", text: "4", isCorrect: true },
+      { id: "2", text: "3", isCorrect: false },
+      { id: "3", text: "5", isCorrect: false },
+      { id: "4", text: "2", isCorrect: false },
+    ] 
+  },
+  { 
+    id: "2", 
+    text: "Define photosynthesis.", 
+    difficulty: "Medium", 
+    subject: "Science",
+    options: [
+      { id: "1", text: "Process by which plants make their own food", isCorrect: true },
+      { id: "2", text: "Process of digestion in animals", isCorrect: false },
+      { id: "3", text: "Process of water evaporation", isCorrect: false },
+      { id: "4", text: "Chemical reaction in laboratories", isCorrect: false },
+    ]
+  },
+  { 
+    id: "3", 
+    text: "Who wrote 'Romeo and Juliet'?", 
+    difficulty: "Easy", 
+    subject: "Literature",
+    options: [
+      { id: "1", text: "William Shakespeare", isCorrect: true },
+      { id: "2", text: "Charles Dickens", isCorrect: false },
+      { id: "3", text: "Jane Austen", isCorrect: false },
+      { id: "4", text: "Mark Twain", isCorrect: false },
+    ]
+  },
 ];
 
 export default function Questions() {
@@ -54,6 +87,13 @@ export default function Questions() {
     setIsDeleteOpen(true);
   };
 
+  // Find the correct answer for display in the table
+  const getCorrectAnswer = (question: any) => {
+    if (!question.options) return "Not set";
+    const correctOption = question.options.find((opt: any) => opt.isCorrect);
+    return correctOption ? correctOption.text : "Not set";
+  };
+
   return (
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
@@ -72,7 +112,7 @@ export default function Questions() {
             <TableHeader>
               <TableRow>
                 <TableHead>Question</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead>Correct Answer</TableHead>
                 <TableHead>Difficulty</TableHead>
                 <TableHead>Subject</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -82,7 +122,7 @@ export default function Questions() {
               {questions.map((question) => (
                 <TableRow key={question.id}>
                   <TableCell className="font-medium max-w-xs truncate">{question.text}</TableCell>
-                  <TableCell>{question.type}</TableCell>
+                  <TableCell>{getCorrectAnswer(question)}</TableCell>
                   <TableCell>{question.difficulty}</TableCell>
                   <TableCell>{question.subject}</TableCell>
                   <TableCell className="text-right">

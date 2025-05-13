@@ -1,0 +1,131 @@
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Edit, Trash2 } from "lucide-react";
+import { 
+  Table, TableBody, TableCell, TableHead, 
+  TableHeader, TableRow 
+} from "@/components/ui/table";
+import QuestionFormDialog from "@/components/questions/QuestionFormDialog";
+import DeleteConfirmationDialog from "@/components/shared/DeleteConfirmationDialog";
+
+// Mock data - would be replaced with real API data
+const initialQuestions = [
+  { id: "1", text: "What is 2+2?", type: "Multiple Choice", difficulty: "Easy", subject: "Mathematics" },
+  { id: "2", text: "Define photosynthesis.", type: "Open Ended", difficulty: "Medium", subject: "Science" },
+  { id: "3", text: "Who wrote 'Romeo and Juliet'?", type: "Multiple Choice", difficulty: "Easy", subject: "Literature" },
+];
+
+export default function Questions() {
+  const [questions, setQuestions] = useState(initialQuestions);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+
+  const handleCreate = (newQuestion: any) => {
+    const questionWithId = { ...newQuestion, id: Date.now().toString() };
+    setQuestions([...questions, questionWithId]);
+    setIsCreateOpen(false);
+  };
+
+  const handleEdit = (updatedQuestion: any) => {
+    setQuestions(questions.map(question => 
+      question.id === updatedQuestion.id ? updatedQuestion : question
+    ));
+    setIsEditOpen(false);
+    setCurrentQuestion(null);
+  };
+
+  const handleDelete = () => {
+    setQuestions(questions.filter(question => question.id !== currentQuestion.id));
+    setIsDeleteOpen(false);
+    setCurrentQuestion(null);
+  };
+
+  const openEditDialog = (question: any) => {
+    setCurrentQuestion(question);
+    setIsEditOpen(true);
+  };
+
+  const openDeleteDialog = (question: any) => {
+    setCurrentQuestion(question);
+    setIsDeleteOpen(true);
+  };
+
+  return (
+    <div className="container mx-auto py-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">Question Management</h1>
+        <Button onClick={() => setIsCreateOpen(true)}>
+          <Plus className="mr-2" size={16} /> Create Question
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>All Questions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Question</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Difficulty</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {questions.map((question) => (
+                <TableRow key={question.id}>
+                  <TableCell className="font-medium max-w-xs truncate">{question.text}</TableCell>
+                  <TableCell>{question.type}</TableCell>
+                  <TableCell>{question.difficulty}</TableCell>
+                  <TableCell>{question.subject}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => openEditDialog(question)}>
+                        <Edit size={16} />
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => openDeleteDialog(question)}>
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <QuestionFormDialog 
+        isOpen={isCreateOpen} 
+        onClose={() => setIsCreateOpen(false)} 
+        onSubmit={handleCreate} 
+        mode="create" 
+      />
+      
+      {currentQuestion && (
+        <QuestionFormDialog 
+          isOpen={isEditOpen} 
+          onClose={() => setIsEditOpen(false)} 
+          onSubmit={handleEdit} 
+          mode="edit" 
+          initialData={currentQuestion} 
+        />
+      )}
+      
+      <DeleteConfirmationDialog 
+        isOpen={isDeleteOpen}
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={handleDelete}
+        title="Delete Question"
+        description="Are you sure you want to delete this question? This action cannot be undone."
+      />
+    </div>
+  );
+}

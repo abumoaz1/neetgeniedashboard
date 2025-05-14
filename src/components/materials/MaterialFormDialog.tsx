@@ -12,6 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface MaterialFormDialogProps {
   isOpen: boolean;
@@ -30,35 +37,49 @@ export default function MaterialFormDialog({
 }: MaterialFormDialogProps) {
   const [formData, setFormData] = useState({
     title: "",
-    type: "PDF",
+    material_type: "note",
     subject: "",
-    size: "",
+    chapter: "",
     description: "",
+    text_content: "",
+    content_url: "",
     file: null,
+    size: "",
   });
 
   useEffect(() => {
     if (mode === "edit" && initialData) {
       setFormData({
         ...initialData,
-        description: initialData.description || "",
         file: null,
       });
     } else {
       // Reset form when opening in create mode
       setFormData({
         title: "",
-        type: "PDF",
+        material_type: "note",
         subject: "",
-        size: "",
+        chapter: "",
         description: "",
+        text_content: "",
+        content_url: "",
         file: null,
+        size: "",
       });
     }
   }, [initialData, mode, isOpen]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
     setFormData({
       ...formData,
       [name]: value,
@@ -83,10 +104,10 @@ export default function MaterialFormDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[525px]">
+      <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Upload Study Material" : "Edit Study Material"}
+            {mode === "create" ? "Add Study Material" : "Edit Study Material"}
           </DialogTitle>
           <DialogDescription>
             {mode === "create" 
@@ -111,23 +132,23 @@ export default function MaterialFormDialog({
           </div>
           
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="type" className="text-right">
+            <Label htmlFor="material_type" className="text-right">
               Material Type
             </Label>
-            <select
-              id="type"
-              name="type"
-              value={formData.type}
-              onChange={handleChange}
-              className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-              required
+            <Select
+              name="material_type"
+              value={formData.material_type}
+              onValueChange={(value) => handleSelectChange("material_type", value)}
             >
-              <option value="PDF">PDF</option>
-              <option value="Document">Document</option>
-              <option value="Video">Video</option>
-              <option value="Image">Image</option>
-              <option value="Audio">Audio</option>
-            </select>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="note">Note</SelectItem>
+                <SelectItem value="video">Video</SelectItem>
+                <SelectItem value="pdf">PDF</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           
           <div className="grid grid-cols-4 items-center gap-4">
@@ -144,21 +165,19 @@ export default function MaterialFormDialog({
             />
           </div>
           
-          {mode === "create" && (
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="file" className="text-right">
-                Upload File
-              </Label>
-              <Input
-                id="file"
-                name="file"
-                type="file"
-                onChange={handleFileChange}
-                className="col-span-3"
-                required
-              />
-            </div>
-          )}
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="chapter" className="text-right">
+              Chapter
+            </Label>
+            <Input
+              id="chapter"
+              name="chapter"
+              value={formData.chapter}
+              onChange={handleChange}
+              className="col-span-3"
+              required
+            />
+          </div>
           
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="description" className="text-right">
@@ -170,16 +189,67 @@ export default function MaterialFormDialog({
               value={formData.description}
               onChange={handleChange}
               className="col-span-3"
-              rows={3}
+              rows={2}
             />
           </div>
+
+          {formData.material_type === "note" && (
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="text_content" className="text-right">
+                Note Content
+              </Label>
+              <Textarea
+                id="text_content"
+                name="text_content"
+                value={formData.text_content}
+                onChange={handleChange}
+                className="col-span-3"
+                rows={8}
+                required
+              />
+            </div>
+          )}
+
+          {formData.material_type === "video" && (
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="content_url" className="text-right">
+                Video URL
+              </Label>
+              <Input
+                id="content_url"
+                name="content_url"
+                value={formData.content_url}
+                onChange={handleChange}
+                className="col-span-3"
+                placeholder="https://www.youtube.com/watch?v=..."
+                required
+              />
+            </div>
+          )}
+          
+          {formData.material_type === "pdf" && (
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="content_url" className="text-right">
+                PDF Link
+              </Label>
+              <Input
+                id="content_url"
+                name="content_url"
+                value={formData.content_url}
+                onChange={handleChange}
+                className="col-span-3"
+                placeholder="https://drive.google.com/..."
+                required
+              />
+            </div>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit">
-              {mode === "create" ? "Upload" : "Save Changes"}
+              {mode === "create" ? "Add Material" : "Save Changes"}
             </Button>
           </DialogFooter>
         </form>

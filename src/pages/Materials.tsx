@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Edit, Trash2, FileText, Book, Video, FilePdf, ExternalLink, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, Book, Video, File, ExternalLink, Eye } from "lucide-react";
 import { 
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
@@ -102,7 +102,7 @@ export default function Materials() {
       case "video":
         return <Video className="mr-2" size={16} />;
       case "pdf":
-        return <FilePdf className="mr-2" size={16} />;
+        return <File className="mr-2" size={16} />;
       default:
         return <FileText className="mr-2" size={16} />;
     }

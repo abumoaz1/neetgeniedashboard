@@ -1,8 +1,7 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Edit, Trash2, FileText, Book, Video, File, ExternalLink, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, Book, Video, File, ExternalLink, Eye, Loader2 } from "lucide-react";
 import { 
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
@@ -11,86 +10,129 @@ import MaterialFormDialog from "@/components/materials/MaterialFormDialog";
 import MaterialViewDialog from "@/components/materials/MaterialViewDialog";
 import DeleteConfirmationDialog from "@/components/shared/DeleteConfirmationDialog";
 import { toast } from "sonner";
-
-// Mock data - would be replaced with real API data
-const initialMaterials = [
-  { 
-    id: "1", 
-    title: "NEET Physics - Laws of Motion", 
-    description: "Comprehensive notes on Newton's laws of motion",
-    material_type: "note",
-    text_content: "# Newton's Laws of Motion\n\n## First Law\nAn object at rest stays at rest, and an object in motion stays in motion with the same speed and in the same direction unless acted upon by an unbalanced force.\n\n## Second Law\nThe acceleration of an object depends on the mass of the object and the amount of force applied.\n\nF = ma\n\n## Third Law\nFor every action, there is an equal and opposite reaction.",
-    subject: "Physics",
-    chapter: "Laws of Motion"
-  },
-  { 
-    id: "2", 
-    title: "Understanding Chemical Bonding", 
-    description: "Video explaining ionic and covalent bonds",
-    material_type: "video",
-    content_url: "https://www.youtube.com/watch?v=QXT4OVM4vXI",
-    subject: "Chemistry",
-    chapter: "Chemical Bonding"
-  },
-  { 
-    id: "3", 
-    title: "Biology Cell Structure PDF", 
-    description: "Detailed PDF on cell structure and functions",
-    material_type: "pdf",
-    content_url: "https://drive.google.com/file/d/example",
-    subject: "Biology",
-    chapter: "Cell Structure"
-  },
-];
+import studyMaterialService, { 
+  StudyMaterial,
+  CreateStudyMaterialData,
+  UpdateStudyMaterialData
+} from "@/lib/studyMaterials";
+import { useToast as useHookToast } from "@/hooks/use-toast";
 
 export default function Materials() {
-  const [materials, setMaterials] = useState(initialMaterials);
+  const [materials, setMaterials] = useState<StudyMaterial[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
-  const [currentMaterial, setCurrentMaterial] = useState<any>(null);
+  const [currentMaterial, setCurrentMaterial] = useState<StudyMaterial | null>(null);
+  const { toast: hookToast } = useHookToast();
 
-  const handleCreate = (newMaterial: any) => {
-    const materialWithId = { ...newMaterial, id: Date.now().toString() };
-    setMaterials([...materials, materialWithId]);
-    setIsCreateOpen(false);
-    toast.success("Material added successfully");
+  // Fetch all study materials
+  useEffect(() => {
+    const fetchMaterials = async () => {
+      setIsLoading(true);
+      try {
+        const result = await studyMaterialService.getAllMaterials();
+        setMaterials(result);
+      } catch (error) {
+        console.error("Failed to fetch study materials", error);
+        hookToast({
+          title: "Error",
+          description: "Failed to load study materials. Please try again later.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMaterials();
+  }, [hookToast]);
+
+  const handleCreate = async (materialData: CreateStudyMaterialData) => {
+    try {
+      const createdMaterial = await studyMaterialService.createMaterial(materialData);
+      setMaterials([...materials, createdMaterial]);
+      setIsCreateOpen(false);
+      toast.success("Material added successfully");
+      
+      // If there's a file to upload
+      if (materialData.material_type === "pdf" && (materialData as any).file) {
+        try {
+          await studyMaterialService.uploadFile(createdMaterial.id, (materialData as any).file);
+          toast.success("File uploaded successfully");
+        } catch (fileError) {
+          console.error("Error uploading file:", fileError);
+          toast.error("Material created but file upload failed");
+        }
+      }
+    } catch (error) {
+      console.error("Error creating material:", error);
+      toast.error("Failed to create material");
+    }
   };
 
-  const handleEdit = (updatedMaterial: any) => {
-    setMaterials(materials.map(material => 
-      material.id === updatedMaterial.id ? updatedMaterial : material
-    ));
-    setIsEditOpen(false);
-    setCurrentMaterial(null);
-    toast.success("Material updated successfully");
+  const handleEdit = async (updatedData: UpdateStudyMaterialData & { id: number }) => {
+    try {
+      const { id, ...data } = updatedData;
+      const updatedMaterial = await studyMaterialService.updateMaterial(id, data);
+      
+      setMaterials(materials.map(material => 
+        material.id === id ? updatedMaterial : material
+      ));
+      
+      setIsEditOpen(false);
+      setCurrentMaterial(null);
+      toast.success("Material updated successfully");
+      
+      // If there's a file to upload
+      if ((updatedData as any).file) {
+        try {
+          await studyMaterialService.uploadFile(id, (updatedData as any).file);
+          toast.success("File uploaded successfully");
+        } catch (fileError) {
+          console.error("Error uploading file:", fileError);
+          toast.error("Material updated but file upload failed");
+        }
+      }
+    } catch (error) {
+      console.error("Error updating material:", error);
+      toast.error("Failed to update material");
+    }
   };
 
-  const handleDelete = () => {
-    setMaterials(materials.filter(material => material.id !== currentMaterial.id));
-    setIsDeleteOpen(false);
-    setCurrentMaterial(null);
-    toast.success("Material deleted successfully");
+  const handleDelete = async () => {
+    if (!currentMaterial) return;
+    
+    try {
+      await studyMaterialService.deleteMaterial(currentMaterial.id);
+      setMaterials(materials.filter(material => material.id !== currentMaterial.id));
+      setIsDeleteOpen(false);
+      setCurrentMaterial(null);
+      toast.success("Material deleted successfully");
+    } catch (error) {
+      console.error("Error deleting material:", error);
+      toast.error("Failed to delete material");
+    }
   };
 
-  const openEditDialog = (material: any) => {
+  const openEditDialog = (material: StudyMaterial) => {
     setCurrentMaterial(material);
     setIsEditOpen(true);
   };
 
-  const openDeleteDialog = (material: any) => {
+  const openDeleteDialog = (material: StudyMaterial) => {
     setCurrentMaterial(material);
     setIsDeleteOpen(true);
   };
   
-  const openViewDialog = (material: any) => {
+  const openViewDialog = (material: StudyMaterial) => {
     setCurrentMaterial(material);
     setIsViewOpen(true);
   };
 
-  const openResource = (material: any) => {
-    if (material.material_type === "video" || material.material_type === "pdf") {
+  const openResource = (material: StudyMaterial) => {
+    if (material.content_url) {
       window.open(material.content_url, "_blank");
     }
   };
@@ -122,52 +164,58 @@ export default function Materials() {
           <CardTitle>All Materials</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Subject</TableHead>
-                <TableHead>Chapter</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {materials.map((material) => (
-                <TableRow key={material.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center">
-                      {getIcon(material.material_type)}
-                      {material.title}
-                    </div>
-                  </TableCell>
-                  <TableCell className="capitalize">{material.material_type}</TableCell>
-                  <TableCell>{material.subject}</TableCell>
-                  <TableCell>{material.chapter}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      {material.material_type === "note" && (
-                        <Button variant="outline" size="sm" onClick={() => openViewDialog(material)}>
-                          <Eye size={16} />
-                        </Button>
-                      )}
-                      {(material.material_type === "video" || material.material_type === "pdf") && (
-                        <Button variant="outline" size="sm" onClick={() => openResource(material)}>
-                          <ExternalLink size={16} />
-                        </Button>
-                      )}
-                      <Button variant="outline" size="sm" onClick={() => openEditDialog(material)}>
-                        <Edit size={16} />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => openDeleteDialog(material)}>
-                        <Trash2 size={16} />
-                      </Button>
-                    </div>
-                  </TableCell>
+          {isLoading ? (
+            <div className="flex justify-center py-4">
+              <Loader2 className="animate-spin" size={24} />
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Chapter</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {materials.map((material) => (
+                  <TableRow key={material.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center">
+                        {getIcon(material.material_type)}
+                        {material.title}
+                      </div>
+                    </TableCell>
+                    <TableCell className="capitalize">{material.material_type}</TableCell>
+                    <TableCell>{material.subject}</TableCell>
+                    <TableCell>{material.chapter}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        {material.material_type === "note" && (
+                          <Button variant="outline" size="sm" onClick={() => openViewDialog(material)}>
+                            <Eye size={16} />
+                          </Button>
+                        )}
+                        {(material.material_type === "video" || material.material_type === "pdf") && (
+                          <Button variant="outline" size="sm" onClick={() => openResource(material)}>
+                            <ExternalLink size={16} />
+                          </Button>
+                        )}
+                        <Button variant="outline" size="sm" onClick={() => openEditDialog(material)}>
+                          <Edit size={16} />
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => openDeleteDialog(material)}>
+                          <Trash2 size={16} />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 

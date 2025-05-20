@@ -3,10 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { 
   BarChart, BookOpen, Brain, Calendar, FileText, 
-  GraduationCap, Layout, User, Users 
+  GraduationCap, Layout, Settings, Shield, User, Users 
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 
 interface SidebarItemProps {
   icon: React.ElementType;
@@ -35,15 +36,28 @@ function SidebarItem({ icon: Icon, label, path, isActive }: SidebarItemProps) {
 export default function Sidebar() {
   const location = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { user } = useAuth();
   
-  const sidebarItems = [
-    { icon: Layout, label: "Dashboard", path: "/" },
-    { icon: Users, label: "Students", path: "/students" },
+  const isAdmin = user?.role === 'admin';
+  
+  // Base sidebar items for all teacher & admin roles
+  const baseSidebarItems = [
+    { icon: Layout, label: "Dashboard", path: "/dashboard" },
     { icon: FileText, label: "Tests", path: "/tests" },
     { icon: GraduationCap, label: "Questions", path: "/questions" },
-    { icon: Brain, label: "AI Questions", path: "/ai-questions" },
     { icon: BookOpen, label: "Materials", path: "/materials" },
-    { icon: Calendar, label: "Study Plans", path: "/plans" },
+  ];
+  
+  // Admin-only items
+  const adminSidebarItems = [
+    { icon: Users, label: "Manage Users", path: "/students" },
+    { icon: Shield, label: "Admin Controls", path: "/admin/settings" },
+  ];
+  
+  // Generate final sidebar items based on user role
+  const sidebarItems = [
+    ...baseSidebarItems,
+    ...(isAdmin ? adminSidebarItems : [])
   ];
 
   return (
@@ -52,19 +66,29 @@ export default function Sidebar() {
         "h-screen bg-white border-r p-4 flex flex-col transition-all duration-300",
         isCollapsed ? "w-[80px]" : "w-[250px]"
       )}
-    >
-      <div className="flex items-center justify-between mb-6">
-        {!isCollapsed && (
-          <h2 className="text-xl font-bold text-teacher-primary">TeacherHub</h2>
+    >      <div className="flex items-center justify-between mb-6">
+        {!isCollapsed ? (
+          <div className="flex items-center">
+            <div className="h-8 w-8 bg-primary/10 rounded-md flex items-center justify-center mr-2">
+              <GraduationCap size={20} className="text-primary" />
+            </div>
+            <h2 className="text-xl font-bold text-primary">NEET Genie</h2>
+          </div>
+        ) : (
+          <div className="mx-auto h-8 w-8 bg-primary/10 rounded-md flex items-center justify-center">
+            <GraduationCap size={20} className="text-primary" />
+          </div>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          onClick={() => setIsCollapsed(!isCollapsed)}
-        >
-          {isCollapsed ? "→" : "←"}
-        </Button>
+        {!isCollapsed && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+          >
+            {isCollapsed ? "→" : "←"}
+          </Button>
+        )}
       </div>
 
       <div className="space-y-1">

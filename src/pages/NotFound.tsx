@@ -1,15 +1,26 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 
 const NotFound = () => {
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
+    const { pathname, search } = location;
+    
+    // Special handling for verification links that might be hitting the wrong port
+    if (pathname === "/verify-email" && search.includes("token=")) {
+      console.log("Detected verification link on 404 page, redirecting properly...");
+      // Redirect to the correct verification route (already on the right one)
+      navigate(`/verify-email${search}`, { replace: true });
+      return;
+    }
+    
     console.error(
       "404 Error: User attempted to access non-existent route:",
-      location.pathname
+      pathname + search
     );
-  }, [location.pathname]);
+  }, [location, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">

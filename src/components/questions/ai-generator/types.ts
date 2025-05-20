@@ -31,4 +31,5 @@ export interface AIQuestionGeneratorProps {
   isOpen: boolean;
   onClose: () => void;
   onQuestionsGenerated: (questions: any[]) => void;
+  testId?: number;
 }

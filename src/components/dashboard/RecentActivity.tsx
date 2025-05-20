@@ -1,6 +1,11 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { cn } from "@/lib/utils";
+
+interface RecentActivityProps {
+  className?: string;
+}
 
 const activities = [
   {
@@ -33,9 +38,9 @@ const activities = [
   },
 ];
 
-export default function RecentActivity() {
+export default function RecentActivity({ className }: RecentActivityProps) {
   return (
-    <Card className="col-span-4 md:col-span-2 hover:border-teacher-primary/20 transition-colors">
+    <Card className={cn("hover:border-teacher-primary/20 transition-colors", className)}>
       <CardHeader>
         <CardTitle>Recent Activity</CardTitle>
       </CardHeader>

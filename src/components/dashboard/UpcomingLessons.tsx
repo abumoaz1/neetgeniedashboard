@@ -2,6 +2,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { cn } from "@/lib/utils";
+
+interface UpcomingLessonsProps {
+  className?: string;
+}
 
 const lessons = [
   {
@@ -38,9 +44,9 @@ const lessons = [
   },
 ];
 
-export default function UpcomingLessons() {
+export default function UpcomingLessons({ className }: UpcomingLessonsProps) {
   return (
-    <Card className="col-span-4 md:col-span-2 hover:border-teacher-primary/20 transition-colors">
+    <Card className={cn("hover:border-teacher-primary/20 transition-colors", className)}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle>Upcoming Lessons</CardTitle>
         <Button variant="ghost" size="sm" className="flex items-center gap-1">
@@ -74,9 +80,6 @@ export default function UpcomingLessons() {
             </div>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </CardContent>    </Card>
   );
 }
-
-import { Button } from "../ui/button";

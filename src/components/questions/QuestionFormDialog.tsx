@@ -12,14 +12,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Question, CreateQuestionData, UpdateQuestionData } from "@/lib/questions";
 
 interface QuestionFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: any) => void;
   mode: "create" | "edit";
-  initialData?: any;
+  initialData?: Question;
+  testId?: number;
 }
 
 export default function QuestionFormDialog({
@@ -28,46 +37,48 @@ export default function QuestionFormDialog({
   onSubmit,
   mode,
   initialData,
-}: QuestionFormDialogProps) {
-  const [formData, setFormData] = useState({
-    text: "",
-    difficulty: "Easy",
-    subject: "",
-    options: [
-      { id: "1", text: "", isCorrect: true },
-      { id: "2", text: "", isCorrect: false },
-      { id: "3", text: "", isCorrect: false },
-      { id: "4", text: "", isCorrect: false },
-    ],
+  testId,
+}: QuestionFormDialogProps) {  
+  const [formData, setFormData] = useState<Partial<CreateQuestionData>>({
+    test_id: testId,
+    question_title: "",
+    option1: "",
+    option2: "",
+    option3: "",
+    option4: "",
+    right_answer: 1,
+    category: "General",
+    difficulty_level: "Easy",
+    explanation: "",
   });
 
   useEffect(() => {
     if (mode === "edit" && initialData) {
-      // If editing an existing question, use its data or initialize with defaults for options
+      // If editing an existing question, use its data
       setFormData({
         ...initialData,
-        options: initialData.options || [
-          { id: "1", text: "", isCorrect: true },
-          { id: "2", text: "", isCorrect: false },
-          { id: "3", text: "", isCorrect: false },
-          { id: "4", text: "", isCorrect: false },
-        ],
+        test_id: initialData.test_id || testId,
       });
+    } else if (testId) {
+      // If creating a new question with a specified test
+      setFormData(prev => ({
+        ...prev,
+        test_id: testId,
+      }));
     } else {
       // Reset form when opening in create mode
       setFormData({
-        text: "",
-        difficulty: "Easy",
-        subject: "",
-        options: [
-          { id: "1", text: "", isCorrect: true },
-          { id: "2", text: "", isCorrect: false },
-          { id: "3", text: "", isCorrect: false },
-          { id: "4", text: "", isCorrect: false },
-        ],
-      });
+        question_title: "",
+        option1: "",
+        option2: "",
+        option3: "",
+        option4: "",
+        right_answer: 1,
+        category: "General",
+        difficulty_level: "Easy",
+        explanation: "",      });
     }
-  }, [initialData, mode, isOpen]);
+  }, [initialData, mode, isOpen, testId]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -76,29 +87,35 @@ export default function QuestionFormDialog({
       [name]: value,
     });
   };
-
-  const handleOptionChange = (id: string, value: string) => {
+  const handleSelectChange = (name: string, value: string) => {
     setFormData({
       ...formData,
-      options: formData.options.map(option => 
-        option.id === id ? { ...option, text: value } : option
-      ),
+      [name]: value,
     });
   };
 
-  const handleCorrectAnswerChange = (id: string) => {
+  const handleRightAnswerChange = (value: string) => {
     setFormData({
       ...formData,
-      options: formData.options.map(option => ({
-        ...option,
-        isCorrect: option.id === id
-      })),
+      right_answer: parseInt(value),
     });
   };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ ...formData });
+    
+    if (mode === "edit" && initialData) {
+      // Include the ID for editing
+      onSubmit({
+        ...formData,
+        id: initialData.id,
+      });
+    } else {
+      // For creating, ensure test_id is included
+      onSubmit({
+        ...formData,
+        test_id: formData.test_id || testId,
+      });
+    }
   };
 
   return (
@@ -113,82 +130,169 @@ export default function QuestionFormDialog({
               ? "Add a new question to your question bank." 
               : "Update your question details."}
           </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+        </DialogHeader>        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="text" className="text-right">
-              Question Text
+            <Label htmlFor="question_title" className="text-right">
+              Question
             </Label>
             <Textarea
-              id="text"
-              name="text"
-              value={formData.text}
+              id="question_title"
+              name="question_title"
+              value={formData.question_title || ""}
               onChange={handleChange}
               className="col-span-3"
-              required
-            />
-          </div>
-          
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="difficulty" className="text-right">
-              Difficulty
-            </Label>
-            <select
-              id="difficulty"
-              name="difficulty"
-              value={formData.difficulty}
-              onChange={handleChange}
-              className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-              required
-            >
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-          </div>
-          
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="subject" className="text-right">
-              Subject
-            </Label>
-            <Input
-              id="subject"
-              name="subject"
-              value={formData.subject}
-              onChange={handleChange}
-              className="col-span-3"
+              rows={3}
               required
             />
           </div>
 
-          <div className="grid grid-cols-4 items-start gap-4">
-            <Label className="text-right pt-2">
-              Answer Options
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="option1" className="text-right">
+              Option 1
             </Label>
-            <div className="col-span-3 grid gap-4">
-              <RadioGroup 
-                value={formData.options.find(opt => opt.isCorrect)?.id || "1"}
-                onValueChange={handleCorrectAnswerChange}
-              >
-                {formData.options.map((option, index) => (
-                  <div key={option.id} className="flex items-center gap-3">
-                    <RadioGroupItem id={`option-${option.id}`} value={option.id} />
-                    <div className="flex-1">
-                      <Input
-                        placeholder={`Option ${index + 1}`}
-                        value={option.text}
-                        onChange={(e) => handleOptionChange(option.id, e.target.value)}
-                        required
-                      />
-                    </div>
-                    <Label htmlFor={`option-${option.id}`} className="text-xs text-muted-foreground">
-                      {option.isCorrect ? "Correct" : ""}
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
+            <div className="col-span-3 flex gap-2">
+              <Input
+                id="option1"
+                name="option1"
+                value={formData.option1 || ""}
+                onChange={handleChange}
+                className="flex-grow"
+                required
+              />
             </div>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="option2" className="text-right">
+              Option 2
+            </Label>
+            <div className="col-span-3 flex gap-2">
+              <Input
+                id="option2"
+                name="option2"
+                value={formData.option2 || ""}
+                onChange={handleChange}
+                className="flex-grow"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="option3" className="text-right">
+              Option 3
+            </Label>
+            <div className="col-span-3 flex gap-2">
+              <Input
+                id="option3"
+                name="option3"
+                value={formData.option3 || ""}
+                onChange={handleChange}
+                className="flex-grow"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="option4" className="text-right">
+              Option 4
+            </Label>
+            <div className="col-span-3 flex gap-2">
+              <Input
+                id="option4"
+                name="option4"
+                value={formData.option4 || ""}
+                onChange={handleChange}
+                className="flex-grow"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label className="text-right">
+              Correct Answer
+            </Label>
+            <RadioGroup 
+              className="col-span-3 flex flex-row space-x-4"
+              value={formData.right_answer?.toString() || "1"}
+              onValueChange={handleRightAnswerChange}
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="1" id="answer1" />
+                <Label htmlFor="answer1">Option 1</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="2" id="answer2" />
+                <Label htmlFor="answer2">Option 2</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="3" id="answer3" />
+                <Label htmlFor="answer3">Option 3</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="4" id="answer4" />
+                <Label htmlFor="answer4">Option 4</Label>
+              </div>
+            </RadioGroup>
+          </div>
+          
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="difficulty_level" className="text-right">
+              Difficulty
+            </Label>
+            <Select
+              value={formData.difficulty_level || "Easy"}
+              onValueChange={(value) => handleSelectChange("difficulty_level", value)}
+            >
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select difficulty" />
+              </SelectTrigger>
+              <SelectContent>
+                {["Easy", "Medium", "Hard"].map(level => (
+                  <SelectItem key={level} value={level}>
+                    {level}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="category" className="text-right">
+              Category
+            </Label>
+            <Select
+              value={formData.category || "General"}
+              onValueChange={(value) => handleSelectChange("category", value)}
+            >
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {["Physics", "Chemistry", "Biology", "General"].map(category => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="explanation" className="text-right">
+              Explanation
+            </Label>
+            <Textarea
+              id="explanation"
+              name="explanation"
+              value={formData.explanation || ""}
+              onChange={handleChange}
+              className="col-span-3"
+              rows={3}
+              placeholder="Explanation for the correct answer (optional)"
+            />
           </div>
 
           <DialogFooter>
@@ -196,7 +300,7 @@ export default function QuestionFormDialog({
               Cancel
             </Button>
             <Button type="submit">
-              {mode === "create" ? "Create" : "Save Changes"}
+              {mode === "create" ? "Create" : "Save"}
             </Button>
           </DialogFooter>
         </form>

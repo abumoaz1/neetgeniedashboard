@@ -12,13 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Test, CreateTestData, UpdateTestData } from "@/lib/tests";
 
 interface TestFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => void;
+  onSubmit: (data: CreateTestData | UpdateTestData) => void;
   mode: "create" | "edit";
-  initialData?: any;
+  initialData?: Test;
 }
 
 export default function TestFormDialog({
@@ -28,28 +29,27 @@ export default function TestFormDialog({
   mode,
   initialData,
 }: TestFormDialogProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateTestData>({
     title: "",
-    subject: "",
-    questionCount: 0,
-    duration: 0,
     description: "",
+    total_questions: 0,
+    duration_minutes: 0,
   });
-
   useEffect(() => {
     if (mode === "edit" && initialData) {
       setFormData({
-        ...initialData,
+        title: initialData.title || "",
         description: initialData.description || "",
+        total_questions: initialData.total_questions || 0,
+        duration_minutes: initialData.duration_minutes || 0,
       });
     } else {
       // Reset form when opening in create mode
       setFormData({
         title: "",
-        subject: "",
-        questionCount: 0,
-        duration: 0,
         description: "",
+        total_questions: 0,
+        duration_minutes: 0,
       });
     }
   }, [initialData, mode, isOpen]);
@@ -58,7 +58,7 @@ export default function TestFormDialog({
     const { name, value } = e.target;
     setFormData({
       ...formData,
-      [name]: name === "questionCount" || name === "duration" 
+      [name]: name === "total_questions" || name === "duration_minutes" 
         ? parseInt(value) || 0 
         : value,
     });
@@ -81,9 +81,7 @@ export default function TestFormDialog({
               ? "Add a new test for your students." 
               : "Update your test details."}
           </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+        </DialogHeader>        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="title" className="text-right">
               Title
@@ -99,29 +97,15 @@ export default function TestFormDialog({
           </div>
           
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="subject" className="text-right">
-              Subject
-            </Label>
-            <Input
-              id="subject"
-              name="subject"
-              value={formData.subject}
-              onChange={handleChange}
-              className="col-span-3"
-              required
-            />
-          </div>
-          
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="questionCount" className="text-right">
+            <Label htmlFor="total_questions" className="text-right">
               Question Count
             </Label>
             <Input
-              id="questionCount"
-              name="questionCount"
+              id="total_questions"
+              name="total_questions"
               type="number"
               min="1"
-              value={formData.questionCount}
+              value={formData.total_questions}
               onChange={handleChange}
               className="col-span-3"
               required
@@ -129,15 +113,15 @@ export default function TestFormDialog({
           </div>
           
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="duration" className="text-right">
+            <Label htmlFor="duration_minutes" className="text-right">
               Duration (minutes)
             </Label>
             <Input
-              id="duration"
-              name="duration"
+              id="duration_minutes"
+              name="duration_minutes"
               type="number"
               min="1"
-              value={formData.duration}
+              value={formData.duration_minutes}
               onChange={handleChange}
               className="col-span-3"
               required

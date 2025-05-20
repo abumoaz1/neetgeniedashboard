@@ -10,6 +10,11 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { cn } from "@/lib/utils";
+
+interface ActivityChartProps {
+  className?: string;
+}
 
 const data = [
   { name: "Mon", tests: 4, assignments: 2, completions: 1 },
@@ -21,9 +26,9 @@ const data = [
   { name: "Sun", tests: 0, assignments: 1, completions: 0 },
 ];
 
-export default function ActivityChart() {
+export default function ActivityChart({ className }: ActivityChartProps) {
   return (
-    <Card className="col-span-4 hover:border-teacher-primary/20 transition-colors">
+    <Card className={cn("hover:border-teacher-primary/20 transition-colors", className)}>
       <CardHeader>
         <CardTitle>Weekly Activity</CardTitle>
       </CardHeader>

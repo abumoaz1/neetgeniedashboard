@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
-import { ResendVerificationData } from '@/lib/auth';
 
 const VerificationPending = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { resendVerification } = useAuth();
-  const [isResending, setIsResending] = useState(false);
   
-  // Get email from location state or use empty string
+  // Get email from location state (passed from registration form)
   const email = location.state?.email || '';
+  const [isResending, setIsResending] = useState(false);
   
   const handleResendVerification = async () => {
     if (!email) {
@@ -27,17 +26,20 @@ const VerificationPending = () => {
     }
     
     setIsResending(true);
+    
     try {
       await resendVerification(email);
+      
       toast({
-        title: 'Verification email resent',
-        description: 'Please check your inbox for the verification link.',
+        title: 'Verification email sent',
+        description: 'Please check your inbox for the verification link',
         variant: 'default',
       });
     } catch (error) {
       console.error('Failed to resend verification email:', error);
+      
       toast({
-        title: 'Failed to resend verification email',
+        title: 'Failed to resend verification',
         description: error instanceof Error ? error.message : 'An unexpected error occurred',
         variant: 'destructive',
       });
@@ -52,31 +54,38 @@ const VerificationPending = () => {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Verify Your Email</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex justify-center mb-6">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="64"
-              height="64"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-primary"
-            >
-              <rect width="20" height="16" x="2" y="4" rx="2" />
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-            </svg>
+        <CardContent className="space-y-6">
+          <div className="flex justify-center">
+            <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-primary"
+              >
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </div>
           </div>
-
-          <p className="text-center mb-2">
-            We've sent a verification email to:
-          </p>
-          <p className="text-center font-medium mb-4">
-            {email || 'your email address'}
-          </p>
+          
+          <div className="text-center space-y-4">
+            <h3 className="text-lg font-medium">Check your email</h3>
+            
+            <p className="text-muted-foreground">
+              We've sent a verification link to:
+            </p>
+            
+            <p className="font-medium break-all">
+              {email || 'your email address'}
+            </p>
+          </div>
           
           <div className="bg-muted rounded-lg p-4 text-sm">
             <p className="mb-2">Please check your inbox and click on the verification link to complete your registration.</p>
@@ -84,14 +93,15 @@ const VerificationPending = () => {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-2">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="w-full"
             onClick={handleResendVerification}
             disabled={isResending || !email}
           >
             {isResending ? 'Sending...' : 'Resend verification email'}
           </Button>
+          
           <Button
             variant="link"
             className="w-full"

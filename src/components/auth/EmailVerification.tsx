@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { handleApiError } from '@/lib/errorHandler';
 
 type VerificationStatus = 'loading' | 'success' | 'error' | 'need_email';
 
@@ -34,8 +35,7 @@ const EmailVerification = () => {
       setStatus('need_email');
       return;
     }
-    
-    const verifyUserEmail = async () => {
+      const verifyUserEmail = async () => {
       try {
         await verifyEmail({ email, token });
         setStatus('success');
@@ -48,13 +48,8 @@ const EmailVerification = () => {
       } catch (error) {
         console.error('Email verification failed:', error);
         setStatus('error');
-        setErrorMessage(error instanceof Error ? error.message : 'Verification failed. Please try again.');
-        
-        toast({
-          title: 'Verification failed',
-          description: error instanceof Error ? error.message : 'An unexpected error occurred',
-          variant: 'destructive',
-        });
+        const errorMsg = handleApiError(error, 'Verification failed');
+        setErrorMessage(errorMsg);
       }
     };
       verifyUserEmail();
@@ -78,8 +73,7 @@ const EmailVerification = () => {
     }
     
     setStatus('loading');
-    
-    try {
+      try {
       await verifyEmail({ email: emailInput, token });
       setStatus('success');
       
@@ -91,13 +85,8 @@ const EmailVerification = () => {
     } catch (error) {
       console.error('Email verification failed:', error);
       setStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Verification failed. Please try again.');
-      
-      toast({
-        title: 'Verification failed',
-        description: error instanceof Error ? error.message : 'An unexpected error occurred',
-        variant: 'destructive',
-      });
+      const errorMsg = handleApiError(error, 'Verification failed');
+      setErrorMessage(errorMsg);
     }
   };
   

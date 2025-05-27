@@ -17,13 +17,13 @@ const ProtectedRoute = ({
 }: ProtectedRouteProps) => {
   const { isAuthenticated, user, isLoading, checkAuth } = useAuth();
   const location = useLocation();
-
   useEffect(() => {
     // Verify authentication status
     if (!isLoading && !isAuthenticated) {
       checkAuth();
     }
-  }, [checkAuth, isAuthenticated, isLoading]);
+    // Remove checkAuth from dependencies to prevent infinite loop
+  }, [isAuthenticated, isLoading]);
 
   // Loading state
   if (isLoading) {

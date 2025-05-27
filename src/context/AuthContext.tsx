@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import authService, { User, LoginData, SignUpData, VerifyEmailData, ResendVerificationData } from '@/lib/auth';
 
 type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (credentials: LoginData) => Promise<void>;
+  login: (credentials: LoginData) => Promise<any>;
   signUp: (userData: SignUpData) => Promise<void>;
   logout: () => void;
   checkAuth: () => Promise<boolean>;
@@ -24,11 +24,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  useEffect(() => {
-    // Check auth status on component mount
-    checkAuth();
-  }, []);
-  const checkAuth = async (): Promise<boolean> => {
+  // Use useCallback to memoize the checkAuth function to prevent infinite renders
+  const checkAuth = useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     try {
       const storedUser = authService.getUserFromStorage();
@@ -64,7 +61,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setIsLoading(false);
       return false;
     }
-  };
+  }, []); // No dependencies to ensure stability
+  
+  // Effect to check auth on mount
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+  
   const login = async (credentials: LoginData): Promise<any> => {
     setIsLoading(true);
     try {
@@ -86,6 +89,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setIsLoading(false);
     }
   };
+  
   const signUp = async (userData: SignUpData): Promise<void> => {
     setIsLoading(true);
     try {
@@ -131,6 +135,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setUser(null);
     setIsAuthenticated(false);
   };
+  
   return (
     <AuthContext.Provider
       value={{

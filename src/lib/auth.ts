@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { handleApiError } from '@/lib/errorHandler';
 
 // Types for authentication
 export interface User {
@@ -47,23 +48,32 @@ export interface ChangeRoleData {
 const authService = {
   /**
    * Create a new user account
-   */
-  signUp: async (userData: SignUpData): Promise<AuthResponse> => {
-    return api.post('/auth/signup', userData);
+   */  signUp: async (userData: SignUpData): Promise<AuthResponse> => {
+    try {
+      return await api.post('/auth/signup', userData);
+    } catch (error) {
+      throw new Error(handleApiError(error, 'Registration failed'));
+    }
   },
   
   /**
    * Verify a user's email with the token
-   */
-  verifyEmail: async (data: VerifyEmailData): Promise<AuthResponse> => {
-    return api.post('/auth/verify-email', data);
+   */  verifyEmail: async (data: VerifyEmailData): Promise<AuthResponse> => {
+    try {
+      return await api.post('/auth/verify-email', data);
+    } catch (error) {
+      throw new Error(handleApiError(error, 'Email verification failed'));
+    }
   },
 
   /**
    * Resend verification email
-   */
-  resendVerification: async (data: ResendVerificationData): Promise<{ message: string }> => {
-    return api.post('/auth/resend-verification', data);
+   */  resendVerification: async (data: ResendVerificationData): Promise<{ message: string }> => {
+    try {
+      return await api.post('/auth/resend-verification', data);
+    } catch (error) {
+      throw new Error(handleApiError(error, 'Couldn\'t resend verification email'));
+    }
   },
 
   /**
@@ -75,23 +85,31 @@ const authService = {
   },
   /**
    * Log in an existing teacher or admin
-   */
-  login: async (credentials: LoginData): Promise<AuthResponse> => {
-    const response = await api.post('/auth/login', credentials);
-    
-    // Verify if the authenticated user is a teacher or admin
-    if (response.user.role !== 'teacher' && response.user.role !== 'admin') {
-      throw new Error('Access denied. Only teachers and administrators can access this dashboard.');
+   */  login: async (credentials: LoginData): Promise<AuthResponse> => {
+    try {
+      const response = await api.post('/auth/login', credentials);
+      
+      // Verify if the authenticated user is a teacher or admin
+      if (response.user.role !== 'teacher' && response.user.role !== 'admin') {
+        const errorMessage = 'Access denied. Only teachers and administrators can access this dashboard.';
+        handleApiError(errorMessage, 'Login failed');
+        throw new Error(errorMessage);
+      }
+      
+      return response;
+    } catch (error) {
+      throw new Error(handleApiError(error, 'Login failed'));
     }
-    
-    return response;
   },
 
   /**
    * Change a user's role (admin only)
-   */
-  changeRole: async (data: ChangeRoleData): Promise<{ message: string; user: User }> => {
-    return api.post('/auth/change-role', data);
+   */  changeRole: async (data: ChangeRoleData): Promise<{ message: string; user: User }> => {
+    try {
+      return await api.post('/auth/change-role', data);
+    } catch (error) {
+      throw new Error(handleApiError(error, 'Failed to change user role'));
+    }
   },
 
   /**

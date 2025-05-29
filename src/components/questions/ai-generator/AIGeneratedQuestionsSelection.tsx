@@ -5,11 +5,9 @@ import {
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
 } from "@/components/ui/table";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CreateQuestionData } from "@/lib/questions";
-import { AlertCircle, ArrowRight, Check, Loader2, XCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Check, Loader2, XCircle } from "lucide-react";
 
 interface AIGeneratedQuestionsSelectionProps {
   questions: any[];
@@ -97,19 +95,20 @@ export default function AIGeneratedQuestionsSelection({
       
     onSubmitSelected(selectedQuestionObjects);
   };
-  
-  const selectedCount = Object.values(selectedQuestions).filter(Boolean).length;
+    const selectedCount = Object.values(selectedQuestions).filter(Boolean).length;
   
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Review AI Generated Questions</CardTitle>
-        <CardDescription>
+    <div className="w-full h-full flex flex-col">
+      {/* Header */}
+      <div className="flex-shrink-0 p-6 border-b bg-background">
+        <h2 className="text-xl font-semibold">Review AI Generated Questions</h2>
+        <p className="text-sm text-muted-foreground mt-1">
           Select the questions you want to add to {testId ? "this test" : "your question bank"}.
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
       
-      <CardContent>
+      {/* Content with scrollable table */}
+      <div className="flex-1 p-6 overflow-hidden">
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center space-x-2">
             <Checkbox 
@@ -122,63 +121,66 @@ export default function AIGeneratedQuestionsSelection({
             </label>
           </div>
           
-          <Badge variant="outline" className="ml-auto">
+          <Badge variant="outline">
             {selectedCount} Selected
           </Badge>
         </div>
         
-        <div className="border rounded-md">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
-                <TableHead>Question</TableHead>
-                <TableHead>Subject</TableHead>
-                <TableHead>Difficulty</TableHead>
-                <TableHead>Answer</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {questions.map((question) => {
-                const correctOption = question.options.find(opt => opt.isCorrect);
-                
-                return (
-                  <TableRow key={question.id}>
-                    <TableCell>
-                      <Checkbox
-                        checked={selectedQuestions[question.id] || false}
-                        onCheckedChange={(checked) => handleSelect(question.id, !!checked)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium">{question.text}</div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Options: {question.options.map(o => o.text).join(" | ")}
-                      </div>
-                    </TableCell>
-                    <TableCell>{question.subject || "General"}</TableCell>
-                    <TableCell>
-                      <Badge variant={
-                        question.difficulty === "Hard" ? "destructive" :
-                        question.difficulty === "Medium" ? "default" : "outline"
-                      }>
-                        {question.difficulty || "Medium"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-green-600 font-medium">
-                        {correctOption?.text || "Not specified"}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+        <div className="border rounded-md h-full max-h-[calc(100%-4rem)] overflow-hidden">
+          <div className="h-full overflow-y-auto">
+            <Table>
+              <TableHeader className="sticky top-0 bg-background z-10">
+                <TableRow>
+                  <TableHead className="w-[50px]"></TableHead>
+                  <TableHead>Question</TableHead>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Difficulty</TableHead>
+                  <TableHead>Answer</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {questions.map((question) => {
+                  const correctOption = question.options.find(opt => opt.isCorrect);
+                  
+                  return (
+                    <TableRow key={question.id}>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedQuestions[question.id] || false}
+                          onCheckedChange={(checked) => handleSelect(question.id, !!checked)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium">{question.text}</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Options: {question.options.map(o => o.text).join(" | ")}
+                        </div>
+                      </TableCell>
+                      <TableCell>{question.subject || "General"}</TableCell>
+                      <TableCell>
+                        <Badge variant={
+                          question.difficulty === "Hard" ? "destructive" :
+                          question.difficulty === "Medium" ? "default" : "outline"
+                        }>
+                          {question.difficulty || "Medium"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-green-600 font-medium">
+                          {correctOption?.text || "Not specified"}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </div>
-      </CardContent>
+      </div>
       
-      <CardFooter className="flex justify-between">
+      {/* Footer with buttons */}
+      <div className="flex justify-between flex-shrink-0 p-6 border-t bg-background">
         <Button variant="outline" onClick={onCancel}>
           <XCircle className="mr-2 h-4 w-4" />
           Cancel
@@ -200,7 +202,7 @@ export default function AIGeneratedQuestionsSelection({
             </>
           )}
         </Button>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }

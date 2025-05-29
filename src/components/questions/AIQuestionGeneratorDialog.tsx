@@ -208,15 +208,17 @@ export default function AIQuestionGeneratorDialog({
     onClose();
   };  return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className={`${showSelectionStep ? 'sm:max-w-[800px]' : 'sm:max-w-[600px]'}`}>
+      <DialogContent className={`${showSelectionStep ? 'sm:max-w-[900px] h-[80vh] flex flex-col' : 'sm:max-w-[600px]'}`}>
         {showSelectionStep ? (
-          <AIGeneratedQuestionsSelection
-            questions={generatedQuestions}
-            testId={testId}
-            isSubmitting={isSubmitting}
-            onSubmitSelected={handleSubmitSelected}
-            onCancel={handleCancel}
-          />
+          <div className="flex flex-col h-full overflow-hidden">
+            <AIGeneratedQuestionsSelection
+              questions={generatedQuestions}
+              testId={testId}
+              isSubmitting={isSubmitting}
+              onSubmitSelected={handleSubmitSelected}
+              onCancel={handleCancel}
+            />
+          </div>
         ) : (
           <>
             <DialogHeader>

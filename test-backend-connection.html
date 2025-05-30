@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>NEET Genie Backend Connection Test</h1>
+        <p>This page tests the connection to the deployed backend at:</p>
+        <strong>https://neetgenie-backend.onrender.com/api</strong>
+
+        <div id="status"></div>
+
+        <button onclick="testConnection()" id="testBtn">Test Connection</button>
+        <button onclick="testAuth()" id="authBtn">Test Auth Endpoint</button>
+        <button onclick="testHealthCheck()" id="healthBtn">Health Check</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://neetgenie-backend.onrender.com/api';
+        
+        function showStatus(message, type = 'loading') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function showResults(title, data) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML += `
+                <h3>${title}</h3>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+
+        async function testConnection() {
+            showStatus('Testing basic connection...', 'loading');
+            document.getElementById('testBtn').disabled = true;
+            
+            try {
+                const response = await fetch(BASE_URL);
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('✅ Successfully connected to backend!', 'success');
+                    showResults('Basic Connection Test', data);
+                } else {
+                    showStatus(`❌ Connection failed: ${response.status} ${response.statusText}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Connection error: ${error.message}`, 'error');
+                console.error('Connection test failed:', error);
+            } finally {
+                document.getElementById('testBtn').disabled = false;
+            }
+        }
+
+        async function testAuth() {
+            showStatus('Testing auth endpoint...', 'loading');
+            document.getElementById('authBtn').disabled = true;
+            
+            try {
+                const response = await fetch(`${BASE_URL}/auth/test`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('✅ Auth endpoint is working!', 'success');
+                    showResults('Auth Endpoint Test', data);
+                } else {
+                    const errorData = await response.json();
+                    showStatus(`⚠️ Auth endpoint responded with: ${response.status}`, 'error');
+                    showResults('Auth Endpoint Response', errorData);
+                }
+            } catch (error) {
+                showStatus(`❌ Auth test error: ${error.message}`, 'error');
+                console.error('Auth test failed:', error);
+            } finally {
+                document.getElementById('authBtn').disabled = false;
+            }
+        }
+
+        async function testHealthCheck() {
+            showStatus('Testing health check...', 'loading');
+            document.getElementById('healthBtn').disabled = true;
+            
+            try {
+                const response = await fetch(`${BASE_URL}/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('✅ Health check passed!', 'success');
+                    showResults('Health Check', data);
+                } else {
+                    const errorData = await response.json();
+                    showStatus(`⚠️ Health check returned: ${response.status}`, 'error');
+                    showResults('Health Check Response', errorData);
+                }
+            } catch (error) {
+                showStatus(`❌ Health check error: ${error.message}`, 'error');
+                console.error('Health check failed:', error);
+            } finally {
+                document.getElementById('healthBtn').disabled = false;
+            }
+        }
+
+        // Auto-test connection on page load
+        window.onload = function() {
+            testConnection();
+        };
+    </script>
+</body>
+</html>
